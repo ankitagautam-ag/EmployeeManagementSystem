@@ -52,6 +52,10 @@ namespace EmployeeManagementSystem.Controllers
         {
             var department = await _context.Departments.FindAsync(id);
             if (department == null) return NotFound();
+
+            if (await _context.Employees.AnyAsync(e => e.DepartmentId == id))
+                return BadRequest("This department still has employees.");
+
             _context.Departments.Remove(department);
             await _context.SaveChangesAsync();
             return NoContent();

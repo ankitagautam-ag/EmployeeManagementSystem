@@ -1,4 +1,6 @@
-﻿namespace EmployeeManagementSystem.Models
+﻿using System.Text.Json.Serialization;
+
+namespace EmployeeManagementSystem.Models
 {
     public class Department
     {
@@ -6,6 +8,7 @@
         public string Name { get; set; } = string.Empty;
         public string Location { get; set; } = string.Empty;
 
-        public ICollection<Employee>? Employees { get; set; } // One department has many employees
+        [JsonIgnore]
+        public ICollection<Employee>? Employees { get; set; }
     }
 }
