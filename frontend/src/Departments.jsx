@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { authFetch } from "./api";
 
 const API_URL = "https://localhost:7107/api/departments";
 const emptyForm = { name: "", location: "" };
@@ -10,7 +11,7 @@ function Departments() {
   const [error, setError] = useState("");
 
   const load = () =>
-    fetch(API_URL)
+    authFetch(API_URL)
       .then((res) => res.json())
       .then(setDepartments)
       .catch((err) => setError(err.message));
@@ -25,7 +26,7 @@ function Departments() {
   const send = async (url, options) => {
     setError("");
     try {
-      const res = await fetch(url, options);
+      const res = await authFetch(url, options);
       if (!res.ok) {
         const text = await res.text();
         throw new Error(text || `Request failed: ${res.status}`);

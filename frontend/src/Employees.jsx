@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
+import { api as request } from "./api";
 
-const API_URL = "https://localhost:7107/api";
 
 const emptyForm = {
   firstName: "", lastName: "", email: "", phone: "",
@@ -16,11 +16,7 @@ const fields = [
   ["hireDate", "Hire date", "date"],
 ];
 
-async function request(path, options) {
-  const res = await fetch(`${API_URL}${path}`, options);
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-  return res.status === 204 ? null : res.json();
-}
+
 
 function App() {
   const [employees, setEmployees] = useState([]);
