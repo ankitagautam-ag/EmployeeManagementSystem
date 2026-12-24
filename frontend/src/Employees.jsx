@@ -1,145 +1,202 @@
 import { useEffect, useState } from "react";
-import { api as request } from "./api";
+import { api, jsonBody } from "./api";
+import { Avatar, PageHeader, SearchBox, Empty, Modal } from "./ui";
 
-
-const emptyForm = {
+const today = () => new Date().toLocaleDateString("en-CA");
+const emptyForm = () => ({
   firstName: "", lastName: "", email: "", phone: "",
-  salary: "", hireDate: "", departmentId: "",
-};
+  salary: "", hireDate: today(), departmentId: "",
+});
 
-const fields = [
-  ["firstName", "First name", "text"],
-  ["lastName", "Last name", "text"],
-  ["email", "Email", "email"],
-  ["phone", "Phone", "tel"],
-  ["salary", "Salary", "number"],
-  ["hireDate", "Hire date", "date"],
-];
-
-
-
-function App() {
+function Employees() {
   const [employees, setEmployees] = useState([]);
   const [departments, setDepartments] = useState([]);
-  const [form, setForm] = useState(emptyForm);
+  const [search, setSearch] = useState("");
+  const [deptFilter, setDeptFilter] = useState("");
+  const [show, setShow] = useState(false);
+  const [form, setForm] = useState(emptyForm());
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
 
-  const showError = (err) => setError(err.message);
-  const loadEmployees = () =>
-    request("/employees").then(setEmployees).catch(showError);
+  const load = () => api("/employees").then(setEmployees).catch((e) => setError(e.message));
 
   useEffect(() => {
-    loadEmployees();
-    request("/departments").then(setDepartments).catch(showError);
+    load();
+    api("/departments").then(setDepartments).catch((e) => setError(e.message));
   }, []);
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
-
-  const resetForm = () => {
-    setForm(emptyForm);
+  const openAdd = () => {
     setEditingId(null);
+    setForm(emptyForm());
+    setFormError("");
+    setShow(true);
   };
 
-  const handleEdit = (emp) => {
+  const openEdit = (emp) => {
     setEditingId(emp.id);
     setForm({
-      firstName: emp.firstName,
-      lastName: emp.lastName,
-      email: emp.email,
-      phone: emp.phone,
-      salary: emp.salary,
-      hireDate: emp.hireDate.slice(0, 10),
-      departmentId: emp.departmentId,
+      firstName: emp.firstName, lastName: emp.lastName, email: emp.email,
+      phone: emp.phone, salary: emp.salary,
+      hireDate: emp.hireDate.slice(0, 10), departmentId: emp.departmentId,
     });
+    setFormError("");
+    setShow(true);
   };
+
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError("");
-    const employee = {
-      ...form,
-      salary: Number(form.salary),
-      departmentId: Number(form.departmentId),
-    };
-    if (editingId !== null) employee.id = editingId;
-
+    setFormError("");
+    const body = { ...form, salary: Number(form.salary), departmentId: Number(form.departmentId) };
+    if (editingId !== null) body.id = editingId;
     try {
-      await request(editingId !== null ? `/employees/${editingId}` : "/employees", {
-        method: editingId !== null ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(employee),
-      });
-      resetForm();
-      await loadEmployees();
+      await api(
+        editingId !== null ? `/employees/${editingId}` : "/employees",
+        jsonBody(body, editingId !== null ? "PUT" : "POST")
+      );
+      setShow(false);
+      await load();
     } catch (err) {
-      showError(err);
+      setFormError(err.message);
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this employee?")) return;
+  const handleDelete = async (emp) => {
+    if (!window.confirm(`Delete ${emp.firstName} ${emp.lastName}? Their login, attendance and leave will be deleted too.`)) return;
     setError("");
     try {
-      await request(`/employees/${id}`, { method: "DELETE" });
-      if (id === editingId) resetForm();
-      await loadEmployees();
+      await api(`/employees/${emp.id}`, { method: "DELETE" });
+      await load();
     } catch (err) {
-      showError(err);
+      setError(err.message);
     }
   };
+
+  const q = search.trim().toLowerCase();
+  const filtered = employees.filter(
+    (e) =>
+      (!deptFilter || String(e.departmentId) === deptFilter) &&
+      (!q || `${e.firstName} ${e.lastName} ${e.email} ${e.phone}`.toLowerCase().includes(q))
+  );
 
   return (
     <div>
-      <h1>Employees</h1>
-      {error && <p>{error}</p>}
-
-      <form onSubmit={handleSubmit}>
-        {fields.map(([name, label, type]) => (
-          <input key={name} name={name} type={type} placeholder={label}
-            aria-label={label} title={label}
-            value={form[name]} onChange={handleChange} required />
-        ))}
-        <select name="departmentId" value={form.departmentId}
-          onChange={handleChange} required>
-          <option value="">Select department</option>
-          {departments.map((d) => (
-            <option key={d.id} value={d.id}>{d.name}</option>
-          ))}
-        </select>
-        <button type="submit">
-          {editingId !== null ? "Update Employee" : "Add Employee"}
+      <PageHeader title="Employees" subtitle={`${employees.length} total`}>
+        <button className="btn btn-primary" onClick={openAdd}>
+          <i className="bi bi-plus-lg me-1"></i>Add Employee
         </button>
-        {editingId !== null && (
-          <button type="button" onClick={resetForm}>Cancel</button>
-        )}
-      </form>
+      </PageHeader>
 
-      <table style={{ margin: "20px auto" }} cellPadding="8">
-        <thead>
-          <tr>
-            <th>Name</th><th>Email</th><th>Department</th>
-            <th>Salary</th><th>Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {employees.map((emp) => (
-            <tr key={emp.id}>
-              <td>{emp.firstName} {emp.lastName}</td>
-              <td>{emp.email}</td>
-              <td>{emp.department?.name}</td>
-              <td>{emp.salary}</td>
-              <td>
-                <button onClick={() => handleEdit(emp)}>Edit</button>{" "}
-                <button onClick={() => handleDelete(emp.id)}>Delete</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {error && <div className="alert alert-danger">{error}</div>}
+
+      <div className="card shadow-sm border-0">
+        <div className="card-header bg-white d-flex flex-wrap gap-2 py-3">
+          <SearchBox value={search} onChange={setSearch} placeholder="Search name, email, phone" />
+          <select className="form-select w-auto" value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}>
+            <option value="">All departments</option>
+            {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </div>
+
+        <div className="table-responsive">
+          <table className="table table-hover align-middle mb-0">
+            <thead className="table-light">
+              <tr>
+                <th>Employee</th><th>Phone</th><th>Department</th>
+                <th>Salary</th><th>Hired</th><th className="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((emp) => (
+                <tr key={emp.id}>
+                  <td>
+                    <div className="d-flex align-items-center gap-3">
+                      <Avatar name={`${emp.firstName} ${emp.lastName}`} />
+                      <div>
+                        <div className="fw-semibold">{emp.firstName} {emp.lastName}</div>
+                        <div className="text-muted small">{emp.email}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td>{emp.phone || "—"}</td>
+                  <td><span className="badge text-bg-light border">{emp.department?.name}</span></td>
+                  <td>{Number(emp.salary).toLocaleString()}</td>
+                  <td>{emp.hireDate.slice(0, 10)}</td>
+                  <td className="text-end">
+                    <button className="btn btn-sm btn-outline-primary me-2" title="Edit"
+                      onClick={() => openEdit(emp)}>
+                      <i className="bi bi-pencil"></i>
+                    </button>
+                    <button className="btn btn-sm btn-outline-danger" title="Delete"
+                      onClick={() => handleDelete(emp)}>
+                      <i className="bi bi-trash"></i>
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {filtered.length === 0 && <Empty icon="bi-people" text="No employees found." />}
+        </div>
+      </div>
+
+      <Modal title={editingId !== null ? "Edit Employee" : "Add Employee"}
+        show={show} onClose={() => setShow(false)}>
+        {formError && <div className="alert alert-danger">{formError}</div>}
+        <form onSubmit={handleSubmit}>
+          <div className="row g-3">
+            <div className="col-6">
+              <label className="form-label">First name</label>
+              <input name="firstName" className="form-control" required
+                value={form.firstName} onChange={handleChange} />
+            </div>
+            <div className="col-6">
+              <label className="form-label">Last name</label>
+              <input name="lastName" className="form-control" required
+                value={form.lastName} onChange={handleChange} />
+            </div>
+            <div className="col-12">
+              <label className="form-label">Email</label>
+              <input name="email" type="email" className="form-control" required
+                value={form.email} onChange={handleChange} />
+            </div>
+            <div className="col-6">
+              <label className="form-label">Phone</label>
+              <input name="phone" className="form-control"
+                value={form.phone} onChange={handleChange} />
+            </div>
+            <div className="col-6">
+              <label className="form-label">Salary</label>
+              <input name="salary" type="number" min="0" className="form-control" required
+                value={form.salary} onChange={handleChange} />
+            </div>
+            <div className="col-6">
+              <label className="form-label">Hire date</label>
+              <input name="hireDate" type="date" className="form-control" required
+                value={form.hireDate} onChange={handleChange} />
+            </div>
+            <div className="col-6">
+              <label className="form-label">Department</label>
+              <select name="departmentId" className="form-select" required
+                value={form.departmentId} onChange={handleChange}>
+                <option value="">Select...</option>
+                {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" className="btn btn-light" onClick={() => setShow(false)}>Cancel</button>
+            <button type="submit" className="btn btn-primary">
+              {editingId !== null ? "Save changes" : "Add employee"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }
 
-export default App;
+export default Employees;

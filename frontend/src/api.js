@@ -37,3 +37,9 @@ export const jsonBody = (body, method = "POST") => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
+
+export const statusClass = {
+  Pending: "text-bg-warning",
+  Approved: "text-bg-success",
+  Rejected: "text-bg-danger",
+};

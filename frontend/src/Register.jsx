@@ -35,37 +35,47 @@ function Register({ onSwitch }) {
 
   if (done)
     return (
-      <div>
-        <h1>Registered!</h1>
-        <button onClick={onSwitch}>Go to login</button>
+      <div className="text-center">
+        <h2 className="h4 mb-3">Registered!</h2>
+        <button className="btn btn-primary" onClick={onSwitch}>Go to login</button>
       </div>
     );
 
   return (
     <div>
-      <h1>Register</h1>
-      {error && <p>{error}</p>}
+      <h2 className="h4 text-center mb-4">Create account</h2>
+      {error && <div className="alert alert-danger">{error}</div>}
       <form onSubmit={handleSubmit}>
-        <input name="firstName" placeholder="First name" required
-          value={form.firstName} onChange={handleChange} />
-        <input name="lastName" placeholder="Last name" required
-          value={form.lastName} onChange={handleChange} />
-        <input name="email" type="email" placeholder="Email" required
+        <div className="row g-2 mb-2">
+          <div className="col">
+            <input name="firstName" className="form-control" placeholder="First name" required
+              value={form.firstName} onChange={handleChange} />
+          </div>
+          <div className="col">
+            <input name="lastName" className="form-control" placeholder="Last name" required
+              value={form.lastName} onChange={handleChange} />
+          </div>
+        </div>
+        <input name="email" type="email" className="form-control mb-2" placeholder="Email" required
           value={form.email} onChange={handleChange} />
-        <input name="phone" placeholder="Phone"
+        <input name="phone" className="form-control mb-2" placeholder="Phone"
           value={form.phone} onChange={handleChange} />
-        <input name="password" type="password" placeholder="Password (min 6)" required
+        <input name="password" type="password" className="form-control mb-2"
+          placeholder="Password (min 6)" required
           value={form.password} onChange={handleChange} />
-        <select name="departmentId" required value={form.departmentId}
-          onChange={handleChange}>
+        <select name="departmentId" className="form-select mb-3" required
+          value={form.departmentId} onChange={handleChange}>
           <option value="">Select department</option>
           {departments.map((d) => (
             <option key={d.id} value={d.id}>{d.name}</option>
           ))}
         </select>
-        <button type="submit">Register</button>
+        <button type="submit" className="btn btn-primary w-100">Register</button>
       </form>
-      <p>Already registered? <button onClick={onSwitch}>Login</button></p>
+      <p className="text-center mt-3 mb-0">
+        Already registered?{" "}
+        <button className="btn btn-link p-0 align-baseline" onClick={onSwitch}>Login</button>
+      </p>
     </div>
   );
 }

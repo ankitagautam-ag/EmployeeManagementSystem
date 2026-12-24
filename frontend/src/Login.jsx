@@ -21,16 +21,25 @@ function Login({ onLogin, onSwitch }) {
 
   return (
     <div>
-      <h1>Login</h1>
-      {error && <p>{error}</p>}
+      <h2 className="h4 text-center mb-4">Employee Management System</h2>
+      {error && <div className="alert alert-danger">{error}</div>}
       <form onSubmit={handleSubmit}>
-        <input type="email" placeholder="Email" required value={form.email}
-          onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        <input type="password" placeholder="Password" required value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        <button type="submit">Login</button>
+        <div className="mb-3">
+          <label className="form-label">Email</label>
+          <input type="email" className="form-control" required value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        </div>
+        <div className="mb-3">
+          <label className="form-label">Password</label>
+          <input type="password" className="form-control" required value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })} />
+        </div>
+        <button type="submit" className="btn btn-primary w-100">Login</button>
       </form>
-      <p>No account? <button onClick={onSwitch}>Register</button></p>
+      <p className="text-center mt-3 mb-0">
+        No account?{" "}
+        <button className="btn btn-link p-0 align-baseline" onClick={onSwitch}>Register</button>
+      </p>
     </div>
   );
 }
