@@ -1,12 +1,13 @@
-﻿using System.Security.Claims;
+﻿using EmployeeManagementSystem.Data;
+using EmployeeManagementSystem.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
 using System.Text;
-using EmployeeManagementSystem.Data;
-using EmployeeManagementSystem.Models;
 
 namespace EmployeeManagementSystem.Controllers
 {
@@ -16,43 +17,27 @@ namespace EmployeeManagementSystem.Controllers
     {
         private readonly PasswordHasher<User> _hasher = new();
 
-        [HttpPost("register")]
-        public async Task<IActionResult> Register(RegisterDto dto)
+        [Authorize]
+        [HttpPost("change-password")]
+        public async Task<IActionResult> ChangePassword(ChangePasswordDto dto)
         {
-            if (string.IsNullOrWhiteSpace(dto.FirstName) || string.IsNullOrWhiteSpace(dto.LastName)
-                || string.IsNullOrWhiteSpace(dto.Email))
-                return BadRequest("Name and email are required.");
-            if (dto.Password is null || dto.Password.Length < 6)
-                return BadRequest("Password must be at least 6 characters.");
+            if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+                return Unauthorized();
 
-            var email = dto.Email.Trim().ToLower();
-            if (await context.Users.AnyAsync(u => u.Email == email))
-                return BadRequest("Email is already registered.");
-            if (!await context.Departments.AnyAsync(d => d.Id == dto.DepartmentId))
-                return BadRequest("Department not found.");
+            var user = await context.Users.FindAsync(userId);
+            if (user == null) return Unauthorized();
 
-            var employee = new Employee
-            {
-                FirstName = dto.FirstName.Trim(),
-                LastName = dto.LastName.Trim(),
-                Email = email,
-                Phone = dto.Phone ?? "",
-                Salary = 0,
-                HireDate = DateTime.Today,
-                DepartmentId = dto.DepartmentId
-            };
+            if (_hasher.VerifyHashedPassword(user, user.PasswordHash, dto.CurrentPassword ?? "")
+                    == PasswordVerificationResult.Failed)
+                return BadRequest("Current password is wrong.");
+            if (string.IsNullOrEmpty(dto.NewPassword) || dto.NewPassword.Length < 6)
+                return BadRequest("New password must be at least 6 characters.");
+            if (dto.NewPassword == dto.CurrentPassword)
+                return BadRequest("New password must be different from the current one.");
 
-            var user = new User
-            {
-                Email = email,
-                Role ="Employee",
-                Employee = employee
-            };
-            user.PasswordHash = _hasher.HashPassword(user, dto.Password);
-
-            context.Users.Add(user);
+            user.PasswordHash = _hasher.HashPassword(user, dto.NewPassword);
             await context.SaveChangesAsync();
-            return Ok(new { message = "Registered successfully." });
+            return Ok(new { message = "Password changed." });
         }
 
         [HttpPost("login")]

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { API_URL, saveAuth, jsonBody } from "./api";
 
-function Login({ onLogin, onSwitch }) {
+function Login({ onLogin }) {
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
 
@@ -36,9 +36,8 @@ function Login({ onLogin, onSwitch }) {
         </div>
         <button type="submit" className="btn btn-primary w-100">Login</button>
       </form>
-      <p className="text-center mt-3 mb-0">
-        No account?{" "}
-        <button className="btn btn-link p-0 align-baseline" onClick={onSwitch}>Register</button>
+      <p className="text-center text-muted small mt-3 mb-0">
+        Your login is created by the admin. Forgot your password? Ask your admin to reset it.
       </p>
     </div>
   );

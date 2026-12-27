@@ -2,12 +2,12 @@ import { useState } from "react";
 import { getAuth, logout } from "./api";
 import Landing from "./Landing";
 import Login from "./Login";
-import Register from "./Register";
 import Dashboard from "./Dashboard";
 import Employees from "./Employees";
 import Departments from "./Departments";
 import Attendance from "./Attendance";
 import Leave from "./Leave";
+import ChangePassword from "./ChangePassword";
 
 const icons = {
   Dashboard: "bi-speedometer2",
@@ -15,21 +15,16 @@ const icons = {
   Departments: "bi-building",
   Attendance: "bi-clock-history",
   Leave: "bi-calendar-check",
+  "Change Password": "bi-key",
 };
 
 function App() {
   const [auth, setAuth] = useState(getAuth());
-  const [view, setView] = useState("landing"); // landing | login | register
+  const [view, setView] = useState("landing"); // landing | login
   const [page, setPage] = useState("Dashboard");
 
   if (!auth) {
-    if (view === "landing")
-      return (
-        <Landing
-          onLogin={() => setView("login")}
-          onRegister={() => setView("register")}
-        />
-      );
+    if (view === "landing") return <Landing onLogin={() => setView("login")} />;
 
     return (
       <div className="min-vh-100 d-flex align-items-center justify-content-center p-3">
@@ -42,11 +37,7 @@ function App() {
           </button>
           <div className="card shadow-sm border-0">
             <div className="card-body p-4">
-              {view === "register" ? (
-                <Register onSwitch={() => setView("login")} />
-              ) : (
-                <Login onLogin={setAuth} onSwitch={() => setView("register")} />
-              )}
+              <Login onLogin={setAuth} />
             </div>
           </div>
         </div>
@@ -56,8 +47,8 @@ function App() {
 
   const isAdmin = auth.role === "Admin";
   const pages = isAdmin
-    ? ["Dashboard", "Employees", "Departments", "Attendance", "Leave"]
-    : ["Dashboard", "Attendance", "Leave"];
+    ? ["Dashboard", "Employees", "Departments", "Attendance", "Leave", "Change Password"]
+    : ["Dashboard", "Attendance", "Leave", "Change Password"];
 
   return (
     <div className="d-flex layout">
@@ -92,6 +83,7 @@ function App() {
         {page === "Departments" && <Departments />}
         {page === "Attendance" && <Attendance isAdmin={isAdmin} />}
         {page === "Leave" && <Leave isAdmin={isAdmin} />}
+        {page === "Change Password" && <ChangePassword />}
       </main>
     </div>
   );

@@ -5,8 +5,14 @@ import { Avatar, PageHeader, SearchBox, Empty, Modal } from "./ui";
 const today = () => new Date().toLocaleDateString("en-CA");
 const emptyForm = () => ({
   firstName: "", lastName: "", email: "", phone: "",
-  salary: "", hireDate: today(), departmentId: "",
+  salary: "", hireDate: today(), departmentId: "", password: "",
 });
+
+const randomPassword = () => {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  const bytes = crypto.getRandomValues(new Uint32Array(8));
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("") + "@1";
+};
 
 function Employees() {
   const [employees, setEmployees] = useState([]);
@@ -18,6 +24,11 @@ function Employees() {
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
+  const [notice, setNotice] = useState(null); // login details to share
+
+  const [resetFor, setResetFor] = useState(null);
+  const [resetPassword, setResetPassword] = useState("");
+  const [resetError, setResetError] = useState("");
 
   const load = () => api("/employees").then(setEmployees).catch((e) => setError(e.message));
 
@@ -38,7 +49,7 @@ function Employees() {
     setForm({
       firstName: emp.firstName, lastName: emp.lastName, email: emp.email,
       phone: emp.phone, salary: emp.salary,
-      hireDate: emp.hireDate.slice(0, 10), departmentId: emp.departmentId,
+      hireDate: emp.hireDate.slice(0, 10), departmentId: emp.departmentId, password: "",
     });
     setFormError("");
     setShow(true);
@@ -49,17 +60,53 @@ function Employees() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setFormError("");
-    const body = { ...form, salary: Number(form.salary), departmentId: Number(form.departmentId) };
-    if (editingId !== null) body.id = editingId;
+    const { password, ...rest } = form;
+    const body = { ...rest, salary: Number(form.salary), departmentId: Number(form.departmentId) };
+    const editing = editingId !== null;
+    if (editing) body.id = editingId;
+    else body.password = password;
+
     try {
       await api(
-        editingId !== null ? `/employees/${editingId}` : "/employees",
-        jsonBody(body, editingId !== null ? "PUT" : "POST")
+        editing ? `/employees/${editingId}` : "/employees",
+        jsonBody(body, editing ? "PUT" : "POST")
       );
       setShow(false);
+      if (!editing) {
+        setNotice({
+          title: "Employee added",
+          name: `${form.firstName} ${form.lastName}`,
+          email: form.email.trim().toLowerCase(),
+          password,
+        });
+      }
       await load();
     } catch (err) {
       setFormError(err.message);
+    }
+  };
+
+  const openReset = (emp) => {
+    setResetFor(emp);
+    setResetPassword("");
+    setResetError("");
+  };
+
+  const handleReset = async (e) => {
+    e.preventDefault();
+    setResetError("");
+    try {
+      await api(`/employees/${resetFor.id}/reset-password`,
+        jsonBody({ newPassword: resetPassword }, "PUT"));
+      setNotice({
+        title: "Password reset",
+        name: `${resetFor.firstName} ${resetFor.lastName}`,
+        email: resetFor.email,
+        password: resetPassword,
+      });
+      setResetFor(null);
+    } catch (err) {
+      setResetError(err.message);
     }
   };
 
@@ -90,6 +137,17 @@ function Employees() {
       </PageHeader>
 
       {error && <div className="alert alert-danger">{error}</div>}
+
+      {notice && (
+        <div className="alert alert-success alert-dismissible">
+          <b>{notice.title}: {notice.name}</b>
+          <div className="mt-2">Give these login details to the employee:</div>
+          <div>Email: <b>{notice.email}</b></div>
+          <div>Password: <b>{notice.password}</b></div>
+          <div className="small mt-1">This password is shown only now. The employee can change it after logging in.</div>
+          <button type="button" className="btn-close" onClick={() => setNotice(null)}></button>
+        </div>
+      )}
 
       <div className="card shadow-sm border-0">
         <div className="card-header bg-white d-flex flex-wrap gap-2 py-3">
@@ -125,7 +183,11 @@ function Employees() {
                   <td><span className="badge text-bg-light border">{emp.department?.name}</span></td>
                   <td>{Number(emp.salary).toLocaleString()}</td>
                   <td>{emp.hireDate.slice(0, 10)}</td>
-                  <td className="text-end">
+                  <td className="text-end text-nowrap">
+                    <button className="btn btn-sm btn-outline-secondary me-2" title="Reset password"
+                      onClick={() => openReset(emp)}>
+                      <i className="bi bi-key"></i>
+                    </button>
                     <button className="btn btn-sm btn-outline-primary me-2" title="Edit"
                       onClick={() => openEdit(emp)}>
                       <i className="bi bi-pencil"></i>
@@ -159,10 +221,24 @@ function Employees() {
                 value={form.lastName} onChange={handleChange} />
             </div>
             <div className="col-12">
-              <label className="form-label">Email</label>
+              <label className="form-label">Email (also the login email)</label>
               <input name="email" type="email" className="form-control" required
                 value={form.email} onChange={handleChange} />
             </div>
+            {editingId === null && (
+              <div className="col-12">
+                <label className="form-label">Login password</label>
+                <div className="input-group">
+                  <input name="password" className="form-control" required minLength={6}
+                    value={form.password} onChange={handleChange} />
+                  <button type="button" className="btn btn-outline-secondary"
+                    onClick={() => setForm({ ...form, password: randomPassword() })}>
+                    Generate
+                  </button>
+                </div>
+                <div className="form-text">At least 6 characters. You will give this to the employee.</div>
+              </div>
+            )}
             <div className="col-6">
               <label className="form-label">Phone</label>
               <input name="phone" className="form-control"
@@ -192,6 +268,29 @@ function Employees() {
             <button type="submit" className="btn btn-primary">
               {editingId !== null ? "Save changes" : "Add employee"}
             </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal title={resetFor ? `Reset password: ${resetFor.firstName} ${resetFor.lastName}` : ""}
+        show={!!resetFor} onClose={() => setResetFor(null)}>
+        {resetError && <div className="alert alert-danger">{resetError}</div>}
+        <form onSubmit={handleReset}>
+          <label className="form-label">New password</label>
+          <div className="input-group">
+            <input className="form-control" required minLength={6}
+              value={resetPassword} onChange={(e) => setResetPassword(e.target.value)} />
+            <button type="button" className="btn btn-outline-secondary"
+              onClick={() => setResetPassword(randomPassword())}>
+              Generate
+            </button>
+          </div>
+          <div className="form-text">
+            At least 6 characters. If this employee had no login yet, one is created with their email.
+          </div>
+          <div className="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" className="btn btn-light" onClick={() => setResetFor(null)}>Cancel</button>
+            <button type="submit" className="btn btn-primary">Set password</button>
           </div>
         </form>
       </Modal>

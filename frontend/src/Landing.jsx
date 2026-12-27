@@ -10,16 +10,16 @@ const features = [
   { icon: "bi-speedometer2", color: "danger", title: "Live Dashboard",
     text: "See who is present, who is on leave and what needs attention today." },
   { icon: "bi-shield-lock", color: "secondary", title: "Secure Access",
-    text: "Token-based login with separate Admin and Employee permissions." },
+    text: "Admin-created logins, password change and separate Admin and Employee permissions." },
 ];
 
 const steps = [
-  { n: 1, title: "Create your account", text: "Register with your name, email and department." },
-  { n: 2, title: "Log in securely", text: "Your role decides what you see and what you can do." },
+  { n: 1, title: "Get your login", text: "The admin creates your account and gives you an email and password." },
+  { n: 2, title: "Log in securely", text: "Change your password after your first login. Your role decides what you see." },
   { n: 3, title: "Get things done", text: "Check in, request leave and track everything from the dashboard." },
 ];
 
-function Landing({ onLogin, onRegister }) {
+function Landing({ onLogin }) {
   return (
     <div>
       {/* Navbar */}
@@ -32,8 +32,7 @@ function Landing({ onLogin, onRegister }) {
             <a href="#features" className="text-decoration-none text-secondary d-none d-md-inline">Features</a>
             <a href="#how" className="text-decoration-none text-secondary d-none d-md-inline">How it works</a>
             <a href="#roles" className="text-decoration-none text-secondary d-none d-md-inline">Roles</a>
-            <button className="btn btn-outline-primary" onClick={onLogin}>Login</button>
-            <button className="btn btn-primary" onClick={onRegister}>Register</button>
+            <button className="btn btn-primary" onClick={onLogin}>Login</button>
           </div>
         </div>
       </nav>
@@ -44,7 +43,7 @@ function Landing({ onLogin, onRegister }) {
           <div className="row align-items-center g-5 py-lg-4">
             <div className="col-lg-6">
               <span className="badge rounded-pill text-bg-light text-primary mb-3 px-3 py-2">
-                <i className="bi bi-stars me-1"></i>All-in-one HR tool
+                All-in-one HR tool
               </span>
               <h1 className="display-4 fw-bold mb-3">
                 Manage your team,<br />attendance and leave
@@ -54,16 +53,13 @@ function Landing({ onLogin, onRegister }) {
                 attendance and leave requests together in one simple dashboard.
               </p>
               <div className="d-flex flex-wrap gap-3">
-                <button className="btn btn-light btn-lg text-primary fw-semibold px-4" onClick={onRegister}>
-                  Get started <i className="bi bi-arrow-right ms-1"></i>
-                </button>
-                <button className="btn btn-outline-light btn-lg px-4" onClick={onLogin}>
-                  Login
+                <button className="btn btn-light btn-lg text-primary fw-semibold px-4" onClick={onLogin}>
+                  Login <i className="bi bi-arrow-right ms-1"></i>
                 </button>
               </div>
               <div className="d-flex gap-4 mt-4 small opacity-75">
-                <span><i className="bi bi-check2-circle me-1"></i>Free to use</span>
                 <span><i className="bi bi-check2-circle me-1"></i>Secure login</span>
+                <span><i className="bi bi-check2-circle me-1"></i>Admin and Employee roles</span>
                 <span><i className="bi bi-check2-circle me-1"></i>Simple setup</span>
               </div>
             </div>
@@ -162,11 +158,11 @@ function Landing({ onLogin, onRegister }) {
           <div className="row g-4">
             {[
               { icon: "bi-person-gear", title: "Admin", color: "primary",
-                points: ["Manage employees and departments", "View everyone's attendance",
-                  "Approve or reject leave requests", "Dashboard with company-wide stats"] },
+                points: ["Add employees and give them a login", "Reset an employee's password",
+                  "View everyone's attendance", "Approve or reject leave requests"] },
               { icon: "bi-person-check", title: "Employee", color: "success",
                 points: ["Check in and out each day", "Request leave and track its status",
-                  "See your monthly attendance", "Personal dashboard"] },
+                  "Change your own password", "Personal dashboard"] },
             ].map((r) => (
               <div className="col-md-6" key={r.title}>
                 <div className="card h-100 border-0 shadow-sm">
@@ -197,9 +193,9 @@ function Landing({ onLogin, onRegister }) {
         <div className="container">
           <div className="cta rounded-4 text-white text-center p-5">
             <h2 className="fw-bold mb-2">Ready to get organised?</h2>
-            <p className="opacity-75 mb-4">Create your account and start in under a minute.</p>
-            <button className="btn btn-light btn-lg text-primary fw-semibold px-5" onClick={onRegister}>
-              Create account
+            <p className="opacity-75 mb-4">Log in with the email and password your admin gave you.</p>
+            <button className="btn btn-light btn-lg text-primary fw-semibold px-5" onClick={onLogin}>
+              Login
             </button>
           </div>
         </div>
